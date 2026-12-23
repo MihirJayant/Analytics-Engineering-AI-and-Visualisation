@@ -1,0 +1,8 @@
+# Libraries for my pipeline, with the exact versions I installed and tested
+# on my Mac (Python 3.14.8). Same versions = same results when I run it again.
+pandas==3.1.2
+duckdb==2.0.1
+PyYAML==6.0.5
+pytest==9.2.0
+matplotlib==3.11.2
+ipykernel==7.4.0

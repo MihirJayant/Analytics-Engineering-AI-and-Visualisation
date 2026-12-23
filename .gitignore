@@ -1,0 +1,22 @@
+# Python, notebook and VS Code files (not needed in git)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
+
+# My raw data stays on my Mac only. The brief says don't share the generated files.
+# Anyone can make it again with the generator notebook (see data/raw/README.md).
+data/raw/*
+!data/raw/README.md
+
+# The pipeline makes these again on every run
+warehouse/
+logs/
+exports/
+
+# Tableau workbooks keep a copy of my data inside, so they also stay out of git
+*.twbx
+*.hyper
