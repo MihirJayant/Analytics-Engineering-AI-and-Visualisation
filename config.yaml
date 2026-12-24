@@ -1,0 +1,90 @@
+# config.yaml - all settings of the pipeline are here, not in the code.
+# If a file name, label or business rule changes, I change it here only, not in src/.
+# Paths are relative to this file's folder.
+
+paths:
+  raw_dir: data/raw                 # raw CSV files come here
+  database: warehouse/library.duckdb
+  exports_dir: exports              # gold tables as CSV, for Tableau
+  log_file: logs/pipeline.log
+  reports_dir: reports              # latest_run.md = result of every check
+  sql_dir: sql/gold                 # one SELECT for each gold table
+
+# One entry for each source. `pattern` picks every matching file, so if loans
+# come in two files (loans_2025_H1.csv, loans_2025_H2.csv) both will load.
+# `columns` is the layout from my data dictionary. If a file has any other
+# columns, it is rejected before bronze.
+sources:
+  branches:
+    pattern: "branches*.csv"
+    key: branch_id
+    columns: [branch_id, branch_name, area, opened_year]
+  members:
+    pattern: "members*.csv"
+    key: member_id
+    columns: [member_id, join_date, age_band, membership_type, home_branch_id, postcode]
+  items:
+    pattern: "items*.csv"
+    key: item_id
+    columns: [item_id, title, item_type, category, replacement_cost, home_branch_id]
+  loans:
+    pattern: "loans*.csv"
+    key: loan_id
+    columns: [loan_id, member_id, item_id, branch_id, loan_date, due_date, return_date, fine_pence]
+
+# Money columns and their units. In my layout fines are whole pence.
+money:
+  loans_fine: {column: fine_pence, unit: pence}
+  items_cost: {column: replacement_cost, unit: pounds}
+
+# Date formats in my files, tried in this order. Slash dates are DAY first
+# (08/03/2025 = 8 March), my evidence is notebook 01, step 9.
+# If text matches none of these, I never guess it.
+date_formats: ["%Y-%m-%d", "%d/%m/%Y", "%d %b %Y"]
+
+# Standard labels, and every messy spelling I found in the data (notebook 01, step 5). Matching ignores
+# case and extra spaces. Anything not listed becomes "Unknown" and gets reported.
+labels:
+  category:
+    standard: [Fiction, Non-fiction, Children, Reference, Film]
+    synonyms:
+      "non fiction": Non-fiction
+      "nonfiction": Non-fiction
+      "childrens": Children
+      "children's": Children
+      "ref.": Reference
+      "films": Film
+  age_band:
+    standard: ["Under 12", "12-17", "18-34", "35-59", "60+"]
+    synonyms:
+      "<12": "Under 12"
+      "12 - 17": "12-17"
+      "12 to 17": "12-17"
+      "18 - 34": "18-34"
+      "18 to 34": "18-34"
+      "35 - 59": "35-59"
+      "35 to 59": "35-59"
+      "60 plus": "60+"
+  item_type:
+    standard: [Book, DVD, Audiobook]
+    synonyms: {}
+  membership_type:
+    standard: [Junior, Standard, Concession]
+    synonyms: {}
+  area:
+    standard: [North, East, South, West]
+    synonyms: {}
+
+# Library rules. I worked out loan periods and fines from the data itself
+# (notebook 01, steps 10 and 13, and docs/decisions.md). The library should confirm them.
+policy:
+  loan_period_days: {Book: 21, Audiobook: 14, DVD: 7}
+  fine_per_day_pence: {Book: 20, Audiobook: 20, DVD: 100}
+  fine_cap_pence: 1000
+  fine_free_categories: [Children]
+  junior_age_bands: ["Under 12", "12-17"]
+  as_of_date: auto                  # "auto" = latest loan or return date in data. Or give a date like 2026-01-31
+  presumed_lost_after_days_overdue: 60
+
+# Gold tables: one SQL file for each, in paths.sql_dir, built in this order.
+gold_models: [fact_loans, branch_monthly, outstanding_items, item_usage, member_activity]
